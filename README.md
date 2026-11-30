@@ -32,7 +32,7 @@ Then restart: `openclaw gateway restart`
 
 ## Where to find your API Key
 
-1. Go to [dashboard.postzee.app/settings/account/api](https://dashboard.postzee.app/settings/account/api/)
+1. Go to [postzee.app/settings/account/api](https://postzee.app/settings/account/api/)
 2. Navigate to **Settings** → **Public API** tab
 3. Copy the **API Key** (the first field — click "Reveal" to see the full key)
 
@@ -68,6 +68,6 @@ Then restart: `openclaw gateway restart`
 ## Links
 
 - [Postzee](https://postzee.app) — Platform
-- [Dashboard](https://dashboard.postzee.app) — Your account
-- [API Key](https://dashboard.postzee.app/settings/account/api/) — Get your key
+- [Dashboard](https://postzee.app) — Your account
+- [API Key](https://postzee.app/settings/account/api/) — Get your key
 - [Support](mailto:support@postzee.app) — Help
