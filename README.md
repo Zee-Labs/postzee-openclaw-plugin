@@ -9,6 +9,8 @@ openclaw plugins install @zeelabs/openclaw-postzee
 openclaw gateway restart
 ```
 
+The plugin is distributed through ClawHub.
+
 ## Configuration
 
 After installing, add your API key to the plugin config:
@@ -32,32 +34,41 @@ Then restart: `openclaw gateway restart`
 
 ## Where to find your API Key
 
-1. Go to [postzee.app/settings/account/api](https://postzee.app/settings/account/api/)
-2. Navigate to **Settings** → **Public API** tab
-3. Copy the **API Key** (the first field — click "Reveal" to see the full key)
+1. Go to [postzee.app/settings/account/api](https://postzee.app/settings/account/api)
+2. Click **Reveal**
+3. Copy the **API Key** (the first field)
 
 > **Important:** Copy only the API Key, NOT the MCP URL below it.
 
 ## What You Can Do
 
 - **"Generate an image of a cat surfing at sunset"** — creates an AI image
-- **"Create a video of coffee being poured"** — generates an AI video
-- **"Post this to my Instagram and LinkedIn"** — publishes to connected channels
+- **"Create a 9:16 video of coffee being poured for TikTok"** — generates an AI video
+- **"Post this to my Instagram and LinkedIn now"** — publishes to connected channels
+- **"Schedule this for Friday 9am"** — schedules a post
+- **"Make a talking-head video of my avatar reading this script"** — talking avatar video
+- **"Upload ~/Pictures/launch.jpg and post it to X"** — uses your own media
 - **"How many credits do I have?"** — checks your balance
 
 ## Available Tools
 
 | Tool | Description |
 |------|-------------|
-| `postzee_list_channels` | List connected social media channels |
 | `postzee_get_credits` | Check AI credit balance |
-| `postzee_list_image_models` | List image models with costs |
-| `postzee_list_video_models` | List video models with costs |
+| `postzee_list_channels` | List connected social media channels |
+| `postzee_list_image_models` | Image models available now |
+| `postzee_list_video_models` | Video models available now |
 | `postzee_enhance_prompt` | Optimize prompts for better results |
-| `postzee_generate_image` | Generate an AI image |
-| `postzee_generate_video` | Generate an AI video |
+| `postzee_generate_image` | Generate an AI image (supports avatars and influencers) |
+| `postzee_generate_video` | Generate an AI video (text or image to video) |
 | `postzee_check_job` | Check generation status |
-| `postzee_create_post` | Create/schedule a post |
+| `postzee_upload_media` | Upload a local file or link to your media library |
+| `postzee_list_avatars`, `postzee_get_avatar` | Consistent AI characters |
+| `postzee_estimate_avatar_cost`, `postzee_create_avatar` | Price and create a character |
+| `postzee_rename_avatar`, `postzee_delete_avatar` | Manage characters |
+| `postzee_list_heygen_avatars`, `postzee_list_heygen_voices`, `postzee_generate_heygen_video` | Talking-head videos (HeyGen connection) |
+| `postzee_create_post` | Publish now, schedule, or save a draft |
+| `postzee_get_post` | Publishing status and live link |
 
 ## Requirements
 
@@ -68,6 +79,7 @@ Then restart: `openclaw gateway restart`
 ## Links
 
 - [Postzee](https://postzee.app) — Platform
-- [Dashboard](https://postzee.app) — Your account
-- [API Key](https://postzee.app/settings/account/api/) — Get your key
+- [Channels](https://postzee.app/channels) — Connect your social accounts
+- [Credits](https://postzee.app/credits) — Buy credits
+- [API Key](https://postzee.app/settings/account/api) — Get your key
 - [Support](mailto:support@postzee.app) — Help

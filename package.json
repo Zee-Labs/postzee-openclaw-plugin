@@ -1,9 +1,19 @@
 {
   "name": "@zeelabs/openclaw-postzee",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Postzee plugin for OpenClaw — Generate AI images/videos and post to 30+ social media platforms",
   "type": "module",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "skills",
+    "openclaw.plugin.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc",
     "prepublishOnly": "npm run build"
@@ -27,8 +37,7 @@
     "social-media",
     "ai",
     "image-generation",
-    "video-generation",
-    "mcp"
+    "video-generation"
   ],
   "author": "Zee Labs LLC",
   "license": "MIT",

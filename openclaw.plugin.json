@@ -2,12 +2,25 @@
   "id": "postzee",
   "name": "Postzee — AI Social Media Studio",
   "description": "Generate AI images/videos and post to 30+ social media platforms. Powered by Postzee.",
+  "version": "1.0.5",
+  "skills": [
+    "./skills"
+  ],
+  "uiHints": {
+    "apiKey": {
+      "label": "Postzee API Key",
+      "sensitive": true,
+      "placeholder": "Paste the API Key (not the MCP URL)",
+      "help": "postzee.app → Settings → Public API → Reveal → copy the API Key field"
+    }
+  },
   "configSchema": {
     "type": "object",
     "properties": {
       "apiKey": {
         "type": "string",
-        "description": "Your Postzee API Key (NOT the MCP URL). Get it at postzee.app → Settings → Public API → click Reveal"
+        "minLength": 1,
+        "description": "Your Postzee API Key (NOT the MCP URL). Get it at https://postzee.app/settings/account/api → click Reveal"
       }
     },
     "required": ["apiKey"],
