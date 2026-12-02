@@ -37,9 +37,9 @@ fs.writeFileSync("src/index.ts", out);
 ' "$VERSION"
 
 # Build
-echo "Building..."
+echo "Building and testing..."
 rm -rf dist
-npm run build
+npm test
 
 # Pack
 echo "Packing..."
@@ -52,7 +52,7 @@ shasum -a 256 "$TARBALL"
 # Push if requested
 if $PUSH; then
   echo "Pushing to GitHub..."
-  git add package.json package-lock.json openclaw.plugin.json src skills README.md release.sh
+  git add package.json package-lock.json openclaw.plugin.json src skills test README.md CHANGELOG.md release.sh
   git commit -m "$NEW: release"
   git push
 fi

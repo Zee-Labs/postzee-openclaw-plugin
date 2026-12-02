@@ -1,6 +1,6 @@
 {
   "name": "@zeelabs/openclaw-postzee",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Postzee plugin for OpenClaw — Generate AI images/videos and post to 30+ social media platforms",
   "type": "module",
   "main": "dist/index.js",
@@ -16,6 +16,8 @@
   },
   "scripts": {
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node test/smoke.mjs",
     "prepublishOnly": "npm run build"
   },
   "openclaw": {
