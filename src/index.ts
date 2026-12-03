@@ -957,7 +957,7 @@ export default definePluginEntry({
         'For "today", "tomorrow", "Friday", "next Monday" take the date from postzee_get_team_time (days, today, nowLocal) and never work out weekdays yourself; if that tool is unavailable, confirm the exact date with the user before scheduling. ' +
         '"draft" saves without publishing (date optional). ' +
         "After scheduling, tell the user scheduledFor.dateLabel from the answer. " +
-        'Errors: date_in_past → tell the user the current team time (nowLocal) and ask for a new time; z_ambiguous → show the two dateLabel options and resend the chosen local time without "Z"; invalid_date, date_only_not_allowed, date_too_far → ask the user for the date and time. ' +
+        'Errors: date_in_past → tell the user the current team time (nowLocal) and ask for a new time; z_ambiguous → show the user both dateLabel options (asTeamLocal, asUtc), let the user choose (never pick for them), and resend the chosen local time without "Z"; invalid_date, date_only_not_allowed, date_too_far → ask the user for the date and time. ' +
         "Publishing is asynchronous: check postzee_get_post afterwards.",
       parameters: Type.Object({
         type: literalUnion(["now", "schedule", "draft"], {
