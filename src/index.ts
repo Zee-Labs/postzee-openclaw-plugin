@@ -5,8 +5,10 @@ import { stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
 
 const PLUGIN_ID = "postzee";
-const PLUGIN_VERSION = "1.0.5";
+const PLUGIN_VERSION = "1.1.0";
 const API_BASE = "https://api.postzee.app/public/v1";
+// Identifies this client to Postzee on every request (alongside the User-Agent).
+const CLIENT_ID = `openclaw-postzee/${PLUGIN_VERSION}`;
 const APP_URL = "https://postzee.app";
 
 const LINKS = {
@@ -81,6 +83,60 @@ function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {
 
 function makeId(): string {
   return globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+}
+
+// ── Schedule dates ───────────────────────────────────────────────────────────
+//
+// Postzee reads a schedule date as the wall clock of the team's time zone, so
+// the plugin sends the date and time exactly as the user said it
+// ("2027-01-15T09:00"). It never converts zones and never compares against
+// this machine's clock: the server decides what is past, using the team clock.
+
+const DATE_RE = "\\d{4}-\\d{2}-\\d{2}";
+const TIME_RE = "\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,9})?)?";
+const DATE_ONLY = new RegExp(`^${DATE_RE}$`);
+const WALL_CLOCK = new RegExp(`^${DATE_RE}[Tt ]${TIME_RE}$`);
+const WITH_Z = new RegExp(`^${DATE_RE}[Tt ]${TIME_RE}[Zz]$`);
+const WITH_OFFSET = new RegExp(`^${DATE_RE}[Tt ]${TIME_RE} ?[+-]\\d{2}(?::?\\d{2})?$`);
+
+const DATE_EXAMPLE = '"2027-01-15T09:00"';
+
+/** Check the shape of a schedule date and return the same wall clock (only trimmed, space → "T"). No zone math. */
+function normalizeScheduleDate(raw: unknown): string {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  if (!s) {
+    throw new PostzeeApiError(400, "date_required", `type "schedule" needs a date and time, e.g. ${DATE_EXAMPLE}. To publish right away use type "now".`, {
+      hint: "Ask the user for the day and time.",
+    });
+  }
+  if (DATE_ONLY.test(s)) {
+    throw new PostzeeApiError(400, "date_only_not_allowed", `"${s}" has a day but no time.`, {
+      hint: `Ask the user for the time and send the day and time together, e.g. ${DATE_EXAMPLE}.`,
+    });
+  }
+  if (WITH_Z.test(s)) {
+    throw new PostzeeApiError(400, "invalid_date", `"${s}" ends with "Z".`, {
+      hint: `Send the date and time exactly as the user said it, in the team's time zone, without "Z" and without converting, e.g. ${DATE_EXAMPLE}.`,
+    });
+  }
+  if (WALL_CLOCK.test(s)) return s.replace(" ", "T");
+  // An explicit numeric offset is an exact moment; Postzee keeps it as such.
+  if (WITH_OFFSET.test(s)) return s.replace(/^(\S{10})[Tt ]/, "$1T").replace(/ (?=[+-]\d{2}(?::?\d{2})?$)/, "");
+  throw new PostzeeApiError(400, "invalid_date", `Invalid date "${s}".`, {
+    hint: `Use YYYY-MM-DDTHH:mm in the team's time zone, e.g. ${DATE_EXAMPLE}.`,
+  });
+}
+
+/**
+ * The create-post endpoint requires a date field even when it is not used
+ * ("now" publishes at the server's current time; an undated draft has none).
+ * Postzee ignores the value in both cases. It carries an explicit offset so it
+ * is never taken for a team wall clock, and it is never used for any check here.
+ */
+function placeholderDate(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:00+00:00`;
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -193,9 +249,29 @@ function retryAfterMs(res: Response, attempt: number): number {
   return 1000 * 2 ** attempt;
 }
 
+// Schedule-date errors from Postzee, with what the agent should do next.
+const DATE_ERROR_HINTS: Record<string, string> = {
+  date_in_past:
+    "That time has already passed in the team's time zone. Tell the user the current team time (nowLocal) and ask for a new time, or use type \"now\". Never move the date on your own.",
+  z_ambiguous:
+    "Show the user the two options (asTeamLocal.dateLabel and asUtc.dateLabel), let them pick, then resend the chosen option's local value without \"Z\". Never pick for them.",
+  invalid_date: "Ask the user for the day and time and send YYYY-MM-DDTHH:mm in the team's time zone.",
+  date_only_not_allowed: "Ask the user for the time and send the day and time together (YYYY-MM-DDTHH:mm).",
+  date_too_far: "The date is too far in the future. Ask the user for a closer date and time.",
+  team_timezone_changing: "The team's time zone is being changed right now. Wait a few seconds and try once more.",
+  team_timezone_invalid: "The team's time zone needs attention: an admin can fix it in Settings → Preferences on postzee.app.",
+};
+const DATE_ERROR_FIELDS = ["nowLocal", "today", "weekday", "timezone", "received", "asTeamLocal", "asUtc", "retryAfterSec"];
+
 function toApiError(status: number, body: any, apiKey: string): PostzeeApiError {
   const raw = redact(extractMessage(body) || `HTTP ${status}`, apiKey).slice(0, 2000);
   const code = typeof body?.code === "string" ? body.code : typeof body?.error === "string" ? body.error : "";
+
+  if (code in DATE_ERROR_HINTS) {
+    const extra: Record<string, unknown> = { hint: DATE_ERROR_HINTS[code] };
+    for (const f of DATE_ERROR_FIELDS) if (body?.[f] !== undefined) extra[f] = body[f];
+    return new PostzeeApiError(status, code, raw, extra);
+  }
 
   if (code === "INSUFFICIENT_CREDITS" || /insufficient credits/i.test(raw)) {
     return new PostzeeApiError(status, "insufficient_credits", "Not enough credits for this generation.", {
@@ -253,7 +329,8 @@ async function callPostzee(apiKey: string, path: string, opts: RequestOptions = 
   const headers: Record<string, string> = {
     Authorization: apiKey,
     Accept: "application/json",
-    "User-Agent": `openclaw-postzee/${PLUGIN_VERSION}`,
+    "User-Agent": CLIENT_ID,
+    "x-postzee-client": CLIENT_ID,
   };
   let body: BodyInit | undefined;
   if (opts.form) {
@@ -849,17 +926,47 @@ export default definePluginEntry({
     // ── Posts ──
 
     tool({
+      name: "postzee_get_team_time",
+      label: "Get Team Time",
+      description:
+        "The team's time zone and calendar: timezone, nowLocal (current team date and time), today, weekday, and days (the next 14 days with date, weekday and relative \"today\"/\"tomorrow\"). " +
+        'Use it before scheduling to turn "today", "tomorrow", "Friday" or "next Monday" into a date. Never use your own clock or work out weekdays yourself. ' +
+        "The team's time zone is set in Settings → Preferences on postzee.app (admins only).",
+      parameters: Type.Object({}),
+      run: async (key, _p, signal) => {
+        try {
+          return await callPostzee(key, "/team", { signal });
+        } catch (err) {
+          if (err instanceof PostzeeApiError && err.status === 404) {
+            throw new PostzeeApiError(404, "team_time_unavailable", "The team calendar is not available on this Postzee server yet.", {
+              hint: "Before scheduling, tell the user the exact date and time you are about to use (e.g. \"Friday 15/01/2027 at 09:00\") and wait for their confirmation.",
+            });
+          }
+          throw err;
+        }
+      },
+    });
+
+    tool({
       name: "postzee_create_post",
       label: "Create Post",
       description:
-        'Publish, schedule or save a draft post on ONE connected channel (call once per channel). type "now" publishes immediately (no date), "schedule" needs a future UTC date, "draft" saves without publishing. Publishing is asynchronous: check postzee_get_post afterwards.',
+        "Publish, schedule or save a draft post on ONE connected channel (call once per channel). " +
+        'type "now" publishes immediately (no date): use it whenever the user says "post now" or "publish it". ' +
+        '"schedule" needs date = the date and time exactly as the user said it, in the team\'s time zone, format YYYY-MM-DDTHH:mm (e.g. "2027-01-15T09:00"): no "Z", no offset, never convert time zones, never use your own clock. ' +
+        'For "today", "tomorrow", "Friday", "next Monday" take the date from postzee_get_team_time (days, today, nowLocal) and never work out weekdays yourself; if that tool is unavailable, confirm the exact date with the user before scheduling. ' +
+        '"draft" saves without publishing (date optional). ' +
+        "After scheduling, tell the user scheduledFor.dateLabel from the answer. " +
+        'Errors: date_in_past → tell the user the current team time (nowLocal) and ask for a new time; z_ambiguous → show the user both dateLabel options (asTeamLocal, asUtc), let the user choose (never pick for them), and resend the chosen local time without "Z"; invalid_date, date_only_not_allowed, date_too_far → ask the user for the date and time. ' +
+        "Publishing is asynchronous: check postzee_get_post afterwards.",
       parameters: Type.Object({
         type: literalUnion(["now", "schedule", "draft"], {
           description: '"now" = publish immediately, "schedule" = publish at date, "draft" = save only',
         }),
         date: Type.Optional(
           Type.String({
-            description: 'UTC ISO datetime, e.g. "2026-12-24T15:00:00Z". Required for "schedule", ignored for "now".',
+            description:
+              'Date and time exactly as the user said it, in the team\'s time zone: YYYY-MM-DDTHH:mm, e.g. "2027-01-15T09:00". No "Z", no conversion. Required for "schedule", optional for "draft", not used for "now".',
           })
         ),
         channelId: Type.String({ description: "Channel id from postzee_list_channels", minLength: 1 }),
@@ -886,26 +993,17 @@ export default definePluginEntry({
           throw new PostzeeApiError(400, "empty_post", "A post needs text, media, or both.");
         }
 
-        // Date rules. The API always expects a date field; for "now" it is the current time.
+        // Date rules: the team's wall clock is sent as the user said it; Postzee
+        // validates it (past, too far, ambiguous) against the team's clock.
         let date: string;
+        let undated = false;
         if (p.type === "schedule") {
-          if (!p.date) {
-            throw new PostzeeApiError(400, "date_required", 'type "schedule" needs a UTC ISO date, e.g. "2026-12-24T15:00:00Z". To publish right away use type "now".');
-          }
-          const t = new Date(p.date).getTime();
-          if (Number.isNaN(t)) {
-            throw new PostzeeApiError(400, "invalid_date", `Invalid date "${p.date}". Use UTC ISO format, e.g. "2026-12-24T15:00:00Z".`);
-          }
-          if (t < Date.now() - 60_000) {
-            throw new PostzeeApiError(400, "date_in_past", 'That date is in the past. Use a future date, or type "now" to publish immediately.');
-          }
-          date = new Date(t).toISOString();
-        } else if (p.type === "draft" && p.date) {
-          const t = new Date(p.date).getTime();
-          if (Number.isNaN(t)) throw new PostzeeApiError(400, "invalid_date", `Invalid date "${p.date}".`);
-          date = new Date(t).toISOString();
+          date = normalizeScheduleDate(p.date);
+        } else if (p.type === "draft" && typeof p.date === "string" && p.date.trim()) {
+          date = normalizeScheduleDate(p.date);
         } else {
-          date = new Date().toISOString();
+          date = placeholderDate();
+          undated = p.type === "draft";
         }
 
         const badMedia = invalidPostMedia(mediaUrls);
@@ -950,6 +1048,7 @@ export default definePluginEntry({
           body: {
             type: p.type,
             date,
+            ...(undated ? { undated: true } : {}),
             shortLink: false,
             tags: [],
             posts: [
@@ -970,18 +1069,26 @@ export default definePluginEntry({
         });
 
         const first = Array.isArray(created) ? created[0] : created;
+        const scheduledFor = first?.scheduledFor && typeof first.scheduledFor === "object" ? first.scheduledFor : undefined;
+        const label: string | undefined = typeof scheduledFor?.dateLabel === "string" ? scheduledFor.dateLabel : undefined;
+        const immediate = p.type === "now" || scheduledFor?.interpretation === "immediate";
         return {
           success: true,
           postId: first?.postId,
           channel: { id: p.channelId, name: channel?.name, platform },
           type: p.type,
-          date,
+          ...(p.type === "now" || undated ? {} : { date }),
+          ...(scheduledFor ? { scheduledFor } : {}),
           message:
             p.type === "draft"
-              ? "Saved as draft."
-              : p.type === "now"
+              ? label
+                ? `Saved as draft for ${label}.`
+                : "Saved as draft."
+              : immediate
                 ? "Queued for immediate publishing. Check postzee_get_post with postId until state is PUBLISHED (releaseURL = live link) or ERROR."
-                : `Scheduled for ${date}.`,
+                : label
+                  ? `Scheduled for ${label}. Tell the user this day and time.`
+                  : `Scheduled for ${date} in the team's time zone. Tell the user this day and time.`,
         };
       },
     });
@@ -990,7 +1097,7 @@ export default definePluginEntry({
       name: "postzee_get_post",
       label: "Get Post Status",
       description:
-        "Get a post's publishing status. state: QUEUE (waiting/publishing), PUBLISHED (releaseURL = live link), ERROR (error.message explains why). Poll every ~10s after publishing.",
+        "Get a post's publishing status. state: QUEUE (waiting/publishing), PUBLISHED (releaseURL = live link), ERROR (error.message explains why). scheduledFor.dateLabel = the scheduled day and time in the team's time zone. Poll every ~10s after publishing.",
       parameters: Type.Object({ postId: Type.String({ description: "postId from postzee_create_post", minLength: 1 }) }),
       run: (key, p, signal) => callPostzee(key, `/posts/${enc(p.postId)}`, { signal }),
     });

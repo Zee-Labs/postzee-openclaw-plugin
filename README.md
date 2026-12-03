@@ -45,7 +45,7 @@ Then restart: `openclaw gateway restart`
 - **"Generate an image of a cat surfing at sunset"** — creates an AI image
 - **"Create a 9:16 video of coffee being poured for TikTok"** — generates an AI video
 - **"Post this to my Instagram and LinkedIn now"** — publishes to connected channels
-- **"Schedule this for Friday 9am"** — schedules a post
+- **"Schedule this for Friday 9am"** — schedules a post for Friday 9am in your team's time zone and confirms the day and time
 - **"Make a talking-head video of my avatar reading this script"** — talking avatar video
 - **"Upload ~/Pictures/launch.jpg and post it to X"** — uses your own media
 - **"How many credits do I have?"** — checks your balance
@@ -67,6 +67,7 @@ Then restart: `openclaw gateway restart`
 | `postzee_estimate_avatar_cost`, `postzee_create_avatar` | Price and create a character |
 | `postzee_rename_avatar`, `postzee_delete_avatar` | Manage characters |
 | `postzee_list_heygen_avatars`, `postzee_list_heygen_voices`, `postzee_generate_heygen_video` | Talking-head videos (HeyGen connection) |
+| `postzee_get_team_time` | Team time zone, current date and time, next 14 days |
 | `postzee_create_post` | Publish now, schedule, or save a draft |
 | `postzee_get_post` | Publishing status and live link |
 

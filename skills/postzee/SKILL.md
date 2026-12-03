@@ -2,6 +2,7 @@
 name: postzee
 description: Generate AI images/videos and post to 30+ social media platforms with Postzee
 user-invocable: true
+version: 4.4.0
 ---
 
 # Postzee — AI Social Media Studio
@@ -26,6 +27,7 @@ You are connected to **Postzee**, an AI-powered social media platform. You can g
 | `postzee_rename_avatar` / `postzee_delete_avatar` | Manage the account's characters |
 | `postzee_list_heygen_avatars` / `postzee_list_heygen_voices` | Talking avatars and voices (HeyGen connection) |
 | `postzee_generate_heygen_video` | Talking-head video from a script (returns a jobId) |
+| `postzee_get_team_time` | The team's time zone, current date and time, and the next 14 days — use it to turn "tomorrow" or "Friday" into a date |
 | `postzee_create_post` | Publish now, schedule, or save a draft on one channel |
 | `postzee_get_post` | Publishing status and live link of a post |
 
@@ -60,9 +62,17 @@ When the user shares a photo/video (a local file or a link), call `postzee_uploa
 2. **Ask which channel(s)**.
 3. **Create the post** — `postzee_create_post` once **per channel**, with the same media if wanted:
    - **Publish now**: `type: "now"` (no date). **Use "now" whenever the user says "post" or "publish" without a date.**
-   - **Schedule**: `type: "schedule"` with a future `date` in UTC ISO format (ask for date/time and the user's timezone, convert to UTC).
-   - **Draft**: `type: "draft"`.
-4. **Confirm** — publishing happens in the background. After a "now" post, poll `postzee_get_post` with the `postId` every ~10 s for up to a couple of minutes: `PUBLISHED` → share `releaseURL`; `ERROR` → explain `error.message`; still `QUEUE` → tell the user it is on its way and can be followed in the Postzee calendar.
+   - **Schedule**: `type: "schedule"` with `date` = the date and time exactly as the user said it, in the team's time zone (see "Schedule dates" below).
+   - **Draft**: `type: "draft"` (date optional).
+4. **Confirm** — after scheduling, tell the user the day and time from `scheduledFor.dateLabel` in the answer. Publishing happens in the background. After a "now" post, poll `postzee_get_post` with the `postId` every ~10 s for up to a couple of minutes: `PUBLISHED` → share `releaseURL`; `ERROR` → explain `error.message`; still `QUEUE` → tell the user it is on its way and can be followed in the Postzee calendar.
+
+### Schedule dates
+- Format `YYYY-MM-DDTHH:mm`, e.g. `"2027-01-15T09:00"`. No `Z`, no offset. Never convert time zones: if the user says 9am, send `09:00`. Postzee places it in the team's time zone.
+- Never use your own clock and never work out weekdays yourself. For "today", "tomorrow", "Friday", "next Monday", call `postzee_get_team_time` and take the date from `days` (`date`, `weekday`, `relative`), `today` and `nowLocal`.
+- If `postzee_get_team_time` is unavailable, tell the user the exact date you are about to use (e.g. "Friday 15/01/2027 at 09:00") and wait for their confirmation before scheduling.
+- A day without a time (or a time without a clear day): ask for the missing part.
+- "Now" / "right away" → `type: "now"`, never a schedule with the current time.
+- The team's time zone is set in Settings → Preferences on postzee.app; only team admins can change it.
 
 ### Platform options (`settings`)
 - **Instagram**: `post_type` `"post"` (default; a single video becomes a Reel) or `"story"`.
@@ -119,6 +129,10 @@ Without a platform, use 1:1 for images and 16:9 for videos.
 | `channel_disabled` | Skip it, tell the user to reconnect at https://postzee.app/channels |
 | `unsupported_media` | Upload the file with `postzee_upload_media`, or use JPG/PNG/GIF/MP4 |
 | `timeout` / `network_error` on a generation or post | It may have gone through — check (`postzee_check_job`, `postzee_get_post`, the Postzee calendar) before repeating |
+| `date_in_past` | That time has already passed in the team's time zone. Tell the user the current team time (`nowLocal`) and ask for a new time, or offer to publish now |
+| `z_ambiguous` | Show the user the two options (`asTeamLocal.dateLabel`, `asUtc.dateLabel`), let them pick, and resend the chosen `local` value without `Z` |
+| `invalid_date` / `date_only_not_allowed` / `date_required` | Ask the user for the day and time, then send `YYYY-MM-DDTHH:mm` |
+| `date_too_far` | Ask the user for a closer date and time |
 | `server_error` | Try again in a few minutes |
 | Job polling over ~5 minutes | Tell the user it is still processing and can be found in the Postzee library at https://postzee.app/library |
 
@@ -130,4 +144,4 @@ Without a platform, use 1:1 for images and 16:9 for videos.
 - Keep polling updates short — no repeated "still processing" messages.
 - Reply in the user's language.
 - Text posts are free. Channels are connected in the Postzee app; this plugin cannot connect them.
-- Use UTC for scheduling and convert from the user's timezone.
+- Schedule in the team's time zone, exactly as the user said it; read the scheduled day and time back to the user.
