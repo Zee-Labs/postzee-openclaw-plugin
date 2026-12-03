@@ -254,7 +254,7 @@ const DATE_ERROR_HINTS: Record<string, string> = {
   date_in_past:
     "That time has already passed in the team's time zone. Tell the user the current team time (nowLocal) and ask for a new time, or use type \"now\". Never move the date on your own.",
   z_ambiguous:
-    "Show the user the two options (asTeamLocal.dateLabel and asUtc.dateLabel), or pick the one matching what they said, then resend that option's local value without \"Z\".",
+    "Show the user the two options (asTeamLocal.dateLabel and asUtc.dateLabel), let them pick, then resend the chosen option's local value without \"Z\". Never pick for them.",
   invalid_date: "Ask the user for the day and time and send YYYY-MM-DDTHH:mm in the team's time zone.",
   date_only_not_allowed: "Ask the user for the time and send the day and time together (YYYY-MM-DDTHH:mm).",
   date_too_far: "The date is too far in the future. Ask the user for a closer date and time.",
@@ -1097,7 +1097,7 @@ export default definePluginEntry({
       name: "postzee_get_post",
       label: "Get Post Status",
       description:
-        "Get a post's publishing status. state: QUEUE (waiting/publishing), PUBLISHED (releaseURL = live link), ERROR (error.message explains why). Poll every ~10s after publishing.",
+        "Get a post's publishing status. state: QUEUE (waiting/publishing), PUBLISHED (releaseURL = live link), ERROR (error.message explains why). scheduledFor.dateLabel = the scheduled day and time in the team's time zone. Poll every ~10s after publishing.",
       parameters: Type.Object({ postId: Type.String({ description: "postId from postzee_create_post", minLength: 1 }) }),
       run: (key, p, signal) => callPostzee(key, `/posts/${enc(p.postId)}`, { signal }),
     });

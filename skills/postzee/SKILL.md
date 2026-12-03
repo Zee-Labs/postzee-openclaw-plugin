@@ -130,7 +130,7 @@ Without a platform, use 1:1 for images and 16:9 for videos.
 | `unsupported_media` | Upload the file with `postzee_upload_media`, or use JPG/PNG/GIF/MP4 |
 | `timeout` / `network_error` on a generation or post | It may have gone through — check (`postzee_check_job`, `postzee_get_post`, the Postzee calendar) before repeating |
 | `date_in_past` | That time has already passed in the team's time zone. Tell the user the current team time (`nowLocal`) and ask for a new time, or offer to publish now |
-| `z_ambiguous` | Show the user the two options (`asTeamLocal.dateLabel`, `asUtc.dateLabel`), or use the one matching what they said, and resend its `local` value without `Z` |
+| `z_ambiguous` | Show the user the two options (`asTeamLocal.dateLabel`, `asUtc.dateLabel`), let them pick, and resend the chosen `local` value without `Z` |
 | `invalid_date` / `date_only_not_allowed` / `date_required` | Ask the user for the day and time, then send `YYYY-MM-DDTHH:mm` |
 | `date_too_far` | Ask the user for a closer date and time |
 | `server_error` | Try again in a few minutes |
