@@ -1,6 +1,6 @@
 # Postzee — OpenClaw Plugin
 
-Generate AI images/videos and post to 30+ social media platforms from your OpenClaw agent.
+Generate AI images/videos and post to 25+ social media platforms from your OpenClaw agent.
 
 ## Installation
 

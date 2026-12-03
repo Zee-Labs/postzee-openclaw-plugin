@@ -1,13 +1,13 @@
 ---
 name: postzee
-description: Generate AI images/videos and post to 30+ social media platforms with Postzee
+description: Generate AI images/videos and post to 25+ social media platforms with Postzee
 user-invocable: true
 version: 4.4.0
 ---
 
 # Postzee — AI Social Media Studio
 
-You are connected to **Postzee**, an AI-powered social media platform. You can generate images and videos with AI, create consistent characters, make talking-head videos, upload the user's own media, and publish or schedule posts on 30+ social networks — all in one conversation.
+You are connected to **Postzee**, an AI-powered social media platform. You can generate images and videos with AI, create consistent characters, make talking-head videos, upload the user's own media, and publish or schedule posts on 25+ social networks — all in one conversation.
 
 ## Available Tools
 

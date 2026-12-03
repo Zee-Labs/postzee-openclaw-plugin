@@ -438,7 +438,7 @@ function invalidPostMedia(urls: string[]): string[] {
 export default definePluginEntry({
   id: PLUGIN_ID,
   name: "Postzee — AI Social Media Studio",
-  description: "Generate AI images/videos and post to 30+ social media platforms",
+  description: "Generate AI images/videos and post to 25+ social media platforms",
 
   register(api) {
     const tool = (def: {
